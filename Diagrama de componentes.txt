@@ -1,0 +1,71 @@
+
+@startuml Arquitectura_Tienda_PC_V2
+skinparam componentStyle rectangle
+skinparam backgroundColor #FAFAFA
+
+actor "Cliente" as cliente
+actor "Administrador" as admin
+
+package "Tienda Pública (Frontend + PHP)" {
+    [index.php\n(Scroll 3 Pantallas)] as idx
+    [productos.php\n(Catálogo stock > 0)] as prod
+    [carrito.php\n(Checkout y Pedidos)] as cart
+    [includes/header.php] as hdr
+    [css/estilos.css] as css
+    [public/js/app.js\n(AJAX Carrito)] as js
+}
+
+package "Panel Admin (Backend PHP)" {
+    [admin/login.php\nadmin/logout.php] as auth
+    [admin/index.php\n(Resumen)] as a_idx
+    [admin/productos.php\n(Fotos / URLs)] as a_prod
+    [admin/almacen.php\n(Stock > 0)] as a_alm
+    [admin/registrar.php\n(Nuevos / Normal)] as a_reg
+    [admin/ofertas.php\n(Play % Oferta)] as a_ofe
+    [admin/combos.php\n(Banners Combos)] as a_com
+    [admin/stock.php\n(Contadores +/-)] as a_stk
+    [admin/includes/admin_header.php] as a_hdr
+}
+
+package "Núcleo de Conexión" {
+    [config/db.php\n(Clase DB + PDO)] as db
+    folder "public/img/" as img
+}
+
+database "MariaDB\n(tienda_pc_v2_db)" as mysql
+
+' Conexiones del Cliente
+cliente --> idx : Navega 3 pantallas
+cliente --> prod : Filtra y busca
+cliente --> cart : Confirma compra
+idx --> hdr
+prod --> hdr
+cart --> hdr
+hdr --> css
+prod --> js
+js --> cart : fetch() AJAX
+
+' Conexiones del Admin
+admin --> auth : Inicia sesión
+auth --> a_idx
+a_idx --> a_hdr
+a_prod --> a_hdr
+a_alm --> a_hdr
+a_reg --> a_hdr
+a_ofe --> a_hdr
+a_com --> a_hdr
+a_stk --> a_hdr
+
+' Subida de archivos
+a_prod ..> img : Guarda fotos
+a_reg ..> img : Guarda fotos
+a_com ..> img : Guarda fotos
+
+' Conexiones al Puente PDO
+hdr --> db
+a_hdr --> db
+auth --> db
+cart --> db
+db --> mysql : Consultas SQL (PDO)
+
+@enduml

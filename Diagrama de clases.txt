@@ -1,0 +1,125 @@
+@startuml BaseDeDatos_Tienda_PC_V2
+skinparam linetype ortho
+skinparam backgroundColor #FAFAFA
+
+entity "categorias" as cat {
+    * id : INT <<PK>>
+    --
+    nombre : VARCHAR
+    icono : VARCHAR
+    orden : INT
+}
+
+entity "marcas" as mar {
+    * id : INT <<PK>>
+    --
+    nombre : VARCHAR
+}
+
+entity "productos" as prod {
+    * id : INT <<PK>>
+    --
+    * categoria_id : INT <<FK>>
+    * marca_id : INT <<FK>>
+    codigo_barras : VARCHAR
+    sku : VARCHAR
+    nombre : VARCHAR
+    precio : DECIMAL
+    precio_oferta : DECIMAL
+    stock : INT
+    es_nuevo : TINYINT
+    imagen : VARCHAR
+}
+
+entity "pedidos" as ped {
+    * id : INT <<PK>>
+    --
+    codigo_pedido : VARCHAR
+    cliente_nombre : VARCHAR
+    cliente_telefono : VARCHAR
+    subtotal : DECIMAL
+    descuento : DECIMAL
+    total : DECIMAL
+    estado : VARCHAR
+}
+
+entity "pedido_detalles" as pdet {
+    * id : INT <<PK>>
+    --
+    * pedido_id : INT <<FK>>
+    * producto_id : INT <<FK>>
+    cantidad : INT
+    precio_unitario : DECIMAL
+    subtotal : DECIMAL
+}
+
+entity "pagos" as pag {
+    * id : INT <<PK>>
+    --
+    * pedido_id : INT <<FK>>
+    * metodo_pago_id : INT <<FK>>
+    monto : DECIMAL
+    codigo_operacion : VARCHAR
+}
+
+entity "metodos_pago" as mpag {
+    * id : INT <<PK>>
+    --
+    nombre : VARCHAR
+    numero_cuenta : VARCHAR
+}
+
+entity "roles" as rol {
+    * id : INT <<PK>>
+    --
+    nombre : VARCHAR
+}
+
+entity "usuarios" as usr {
+    * id : INT <<PK>>
+    --
+    * rol_id : INT <<FK>>
+    usuario : VARCHAR
+    password : VARCHAR
+    nombre_completo : VARCHAR
+}
+
+entity "movimientos_inventario" as mov {
+    * id : INT <<PK>>
+    --
+    * producto_id : INT <<FK>>
+    usuario_id : INT <<FK>>
+    tipo : VARCHAR
+    cantidad : INT
+    stock_anterior : INT
+    stock_nuevo : INT
+}
+
+entity "banners" as ban {
+    * id : INT <<PK>>
+    --
+    posicion : VARCHAR
+    titulo : VARCHAR
+    precio_destacado : DECIMAL
+    imagen : VARCHAR
+}
+
+entity "promociones" as promo {
+    * id : INT <<PK>>
+    --
+    codigo_cupon : VARCHAR
+    porcentaje_descuento : INT
+}
+
+' Relaciones
+cat ||--o{ prod : "agrupa"
+mar ||--o{ prod : "fabrica"
+ped ||--|{ pdet : "contiene"
+prod ||--o{ pdet : "se vende en"
+ped ||--o{ pag : "se paga con"
+mpag ||--o{ pag : "define"
+rol ||--o{ usr : "asigna"
+prod ||--o{ mov : "registra kardex"
+usr ||--o{ mov : "realiza ajuste"
+
+@enduml
