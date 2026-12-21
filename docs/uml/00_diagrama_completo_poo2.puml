@@ -1,0 +1,238 @@
+@startuml
+title Diagrama Completo de Clases UML - CyberCore Hardware (PHP POO2)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "App\\Core & App\\Excepciones" {
+  class Autoloader
+  class EnvLoader
+  class ConexionBD <<Singleton>>
+  class ConfiguracionTienda <<Singleton>>
+  class CsrfGuard
+  class ManejadorExcepciones
+  class ContenedorServicios <<DI Container>>
+
+  abstract class AppException
+  class BaseDeDatosException
+  class ValidacionException
+  class AutenticacionException
+  class AutorizacionException
+  class EntidadNoEncontradaException
+  class StockInsuficienteException
+  class CuponInvalidoException
+  class ArchivoInvalidoException
+  class PagoException
+  class EstadoInvalidoException
+
+  AppException <|-- BaseDeDatosException
+  AppException <|-- ValidacionException
+  AppException <|-- AutenticacionException
+  AppException <|-- AutorizacionException
+  AppException <|-- EntidadNoEncontradaException
+  AppException <|-- StockInsuficienteException
+  AppException <|-- CuponInvalidoException
+  AppException <|-- ArchivoInvalidoException
+  AppException <|-- PagoException
+  AppException <|-- EstadoInvalidoException
+}
+
+package "App\\Dominio\\Entidades & Enums & Traits" {
+  abstract class EntidadBase
+  class Producto
+  class Categoria
+  class Marca
+  class Banner
+  class Usuario
+  class Promocion
+  class MetodoPago
+  class Pedido
+  class PedidoDetalle
+  class Pago
+  class MovimientoInventario
+  class RegistroAuditoria
+
+  enum EstadoPedido <<enum>>
+  enum EstadoPago <<enum>>
+  enum TipoEntrega <<enum>>
+  enum TipoMovimientoStock <<enum>>
+  enum RolUsuario <<enum>>
+
+  EntidadBase <|-- Producto
+  EntidadBase <|-- Categoria
+  EntidadBase <|-- Marca
+  EntidadBase <|-- Banner
+  EntidadBase <|-- Usuario
+  EntidadBase <|-- Promocion
+  EntidadBase <|-- MetodoPago
+  EntidadBase <|-- Pedido
+  EntidadBase <|-- PedidoDetalle
+  EntidadBase <|-- Pago
+  EntidadBase <|-- MovimientoInventario
+  EntidadBase <|-- RegistroAuditoria
+
+  Pedido "1" *-- "1..*" PedidoDetalle
+  Pedido "1" o-- "0..1" Pago
+  PedidoDetalle --> Producto
+  Producto --> Categoria
+  Producto --> Marca
+  Pago --> MetodoPago
+}
+
+package "App\\Repositorios" {
+  interface RepositorioInterface
+  abstract class RepositorioBase
+  class ProductoRepository
+  class PedidoRepository
+  class PagoRepository
+  class UsuarioRepository
+  class AuditoriaRepository
+  class MovimientoInventarioRepository
+  class CategoriaRepository
+  class MarcaRepository
+  class BannerRepository
+  class PromocionRepository
+  class CarritoRepository
+  class MetodoPagoRepository
+  class ConfiguracionRepository
+
+  RepositorioInterface <|.. RepositorioBase
+  RepositorioBase <|-- ProductoRepository
+  RepositorioBase <|-- PedidoRepository
+  RepositorioBase <|-- PagoRepository
+  RepositorioBase <|-- UsuarioRepository
+  RepositorioBase <|-- AuditoriaRepository
+  RepositorioBase <|-- MovimientoInventarioRepository
+  RepositorioBase <|-- CategoriaRepository
+  RepositorioBase <|-- MarcaRepository
+  RepositorioBase <|-- BannerRepository
+  RepositorioBase <|-- PromocionRepository
+  RepositorioBase <|-- CarritoRepository
+  RepositorioBase <|-- MetodoPagoRepository
+  RepositorioBase <|-- ConfiguracionRepository
+  RepositorioBase --> ConexionBD
+}
+
+package "App\\Patrones\\Observer" {
+  interface SujetoInterface
+  interface ObservadorInterface
+  interface EventoDominioInterface
+  abstract class EventoBase
+  class GestorEventos <<Subject>>
+  class AuditoriaObserver <<Observer>>
+  class KardexInventarioObserver <<Observer>>
+  class AlertaStockBajoObserver <<Observer>>
+  class LogArchivoObserver <<Observer>>
+
+  SujetoInterface <|.. GestorEventos
+  EventoDominioInterface <|.. EventoBase
+  GestorEventos o-- ObservadorInterface
+  ObservadorInterface <|.. AuditoriaObserver
+  ObservadorInterface <|.. KardexInventarioObserver
+  ObservadorInterface <|.. AlertaStockBajoObserver
+  ObservadorInterface <|.. LogArchivoObserver
+  AuditoriaObserver --> AuditoriaRepository
+  KardexInventarioObserver --> MovimientoInventarioRepository
+}
+
+package "App\\Patrones\\Strategy & Builder" {
+  interface EstrategiaDescuentoInterface
+  class ContextoCalculadoraDescuento
+  class SinDescuentoStrategy
+  class CuponPorcentajeStrategy
+  class DescuentoPorVolumenStrategy
+
+  interface EstrategiaEnvioInterface
+  class FabricaEstrategiaEnvio <<Factory Method>>
+  class RecojoEnTiendaStrategy
+  class EnvioDomicilioStrategy
+
+  interface EstrategiaPagoInterface
+  class FabricaEstrategiaPago <<Factory Method>>
+  class PagoYapePlinStrategy
+  class PagoTransferenciaStrategy
+  class PagoTarjetaStrategy
+  class PagoContraEntregaStrategy
+
+  class PedidoBuilder <<Builder>>
+  class FiltroCatalogoBuilder <<Builder>>
+  class FiltroCatalogo
+
+  EstrategiaDescuentoInterface <|.. SinDescuentoStrategy
+  EstrategiaDescuentoInterface <|.. CuponPorcentajeStrategy
+  EstrategiaDescuentoInterface <|.. DescuentoPorVolumenStrategy
+  ContextoCalculadoraDescuento o-- EstrategiaDescuentoInterface
+
+  EstrategiaEnvioInterface <|.. RecojoEnTiendaStrategy
+  EstrategiaEnvioInterface <|.. EnvioDomicilioStrategy
+  FabricaEstrategiaEnvio ..> EstrategiaEnvioInterface
+
+  EstrategiaPagoInterface <|.. PagoYapePlinStrategy
+  EstrategiaPagoInterface <|.. PagoTransferenciaStrategy
+  EstrategiaPagoInterface <|.. PagoTarjetaStrategy
+  EstrategiaPagoInterface <|.. PagoContraEntregaStrategy
+  FabricaEstrategiaPago ..> EstrategiaPagoInterface
+
+  PedidoBuilder --> ContextoCalculadoraDescuento
+  PedidoBuilder --> EstrategiaEnvioInterface
+  FiltroCatalogoBuilder ..> FiltroCatalogo
+}
+
+package "App\\Patrones\\Command" {
+  interface ComandoInterface
+  interface ComandoReversibleInterface
+  abstract class ComandoAbstracto
+  class InvocadorComandos <<Invoker>>
+  class ProcesarPedidoCommand
+  class AjustarStockCommand <<Reversible>>
+  class CambiarEstadoPedidoCommand
+  class RegistrarProductoCommand
+  class ActivarOfertaCommand
+  class VerificarPagoCommand
+
+  ComandoInterface <|-- ComandoReversibleInterface
+  ComandoInterface <|.. ComandoAbstracto
+  ComandoAbstracto <|-- ProcesarPedidoCommand
+  ComandoAbstracto <|-- AjustarStockCommand
+  ComandoReversibleInterface <|.. AjustarStockCommand
+  ComandoAbstracto <|-- CambiarEstadoPedidoCommand
+  ComandoAbstracto <|-- RegistrarProductoCommand
+  ComandoAbstracto <|-- ActivarOfertaCommand
+  ComandoAbstracto <|-- VerificarPagoCommand
+  InvocadorComandos o-- ComandoInterface
+  ProcesarPedidoCommand ..> PedidoBuilder
+  ProcesarPedidoCommand ..> FabricaEstrategiaPago
+  ProcesarPedidoCommand ..> GestorEventos
+}
+
+package "App\\Servicios, Facade & Controladores" {
+  class AutenticacionService
+  class GestorArchivos
+  class TiendaFacade <<Facade>>
+  class AdminFacade <<Facade>>
+  abstract class ControladorBase
+  class TiendaController
+  class CarritoController
+  class AuthController
+  class AdminController
+
+  ControladorBase <|-- TiendaController
+  ControladorBase <|-- CarritoController
+  ControladorBase <|-- AuthController
+  ControladorBase <|-- AdminController
+  TiendaController --> TiendaFacade
+  CarritoController --> TiendaFacade
+  AuthController --> AutenticacionService
+  AdminController --> AdminFacade
+  AdminController --> AutenticacionService
+  TiendaFacade --> InvocadorComandos
+  AdminFacade --> InvocadorComandos
+}
+
+ContenedorServicios ..> TiendaController
+ContenedorServicios ..> CarritoController
+ContenedorServicios ..> AuthController
+ContenedorServicios ..> AdminController
+
+@enduml

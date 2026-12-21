@@ -1,0 +1,192 @@
+@startuml
+title Diagrama de Clases UML - Repositorios, Facades, Servicios y Controladores
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+
+package "App\\Repositorios" #F5F3FF {
+  interface RepositorioInterface {
+    + obtenerPorId(id: int): object
+    + obtenerTodos(): array
+  }
+
+  abstract class RepositorioBase {
+    # pdo: PDO
+    # conexion: ConexionBD
+    + __construct(conexion: ConexionBD)
+    # prepararYEjecutar(sql: string, parametros: array = []): PDOStatement
+    # consultarFila(sql: string, parametros: array = []): ?array
+    # consultarTodas(sql: string, parametros: array = []): array
+    # consultarEscalar(sql: string, parametros: array = []): mixed
+    # ultimoId(): int
+  }
+
+  class ConfiguracionRepository
+  class CategoriaRepository
+  class MarcaRepository
+  class BannerRepository
+  class ProductoRepository
+  class PromocionRepository
+  class CarritoRepository
+  class MetodoPagoRepository
+  class PedidoRepository
+  class PagoRepository
+  class UsuarioRepository
+  class MovimientoInventarioRepository
+  class AuditoriaRepository
+}
+
+package "App\\Servicios & App\\Patrones\\Facade" #ECFDF5 {
+  class AutenticacionService {
+    - usuarioRepo: UsuarioRepository
+    - eventos: GestorEventos
+    + iniciarSesionStaff(nombreUsuario: string, clavePlana: string): Usuario
+    + estaAutenticadoStaff(): bool
+    + usuarioActualId(): ?int
+    + requiereStaff(): void
+    + cerrarSesion(): void
+  }
+
+  class GestorArchivos {
+    - directorioImagenes: string
+    - prefijoRutaPublica: string
+    + subirImagen(archivo: array, prefijoNombre: string = 'img'): string
+  }
+
+  class TiendaFacade <<Facade>> {
+    + obtenerCategoriasActivas(): Categoria[]
+    + obtenerMarcasActivas(): Marca[]
+    + construirSlidesPortada(): array
+    + buscarCatalogo(categoriaId: int, marcaId: int, filtro: string, busqueda: string, orden: string): array
+    + obtenerProductoDetalle(productoId: int): Producto
+    + totalItemsCarrito(): int
+    + agregarAlCarrito(productoId: int, cantidad: int = 1): array
+    + actualizarCantidadCarrito(productoId: int, cantidad: int): int
+    + vaciarCarrito(): void
+    + aplicarCupon(codigo: string): Promocion
+    + obtenerResumenCarrito(): array
+    + procesarCheckout(datos: array): Pedido
+    + consultarPedidoPorCodigo(codigo: string): Pedido
+  }
+
+  class AdminFacade <<Facade>> {
+    + obtenerResumenDashboard(): array
+    + obtenerCategorias(): Categoria[]
+    + obtenerMarcas(): Marca[]
+    + obtenerProductosPorCategoria(categoriaId: int): Producto[]
+    + obtenerProductosEnAlmacen(): Producto[]
+    + buscarPorCodigoEscaner(codigo: string): ?Producto
+    + actualizarImagenProducto(productoId: int, archivoFoto: array): string
+    + registrarProducto(datos: array, archivoFoto: ?array, usuarioId: ?int): Producto
+    + ajustarStock(productoId: int, delta: int, usuarioId: ?int, motivo: string): int
+    + deshacerUltimoAjuste(): int
+    + activarOferta(productoId: int, porcentaje: int, usuarioId: ?int): float
+    + detenerOferta(productoId: int, usuarioId: ?int): void
+    + crearBanner(datos: array, archivoImagen: ?array): Banner
+    + eliminarBanner(bannerId: int): void
+    + obtenerPedidos(estado: ?string = null): Pedido[]
+    + cambiarEstadoPedido(pedidoId: int, nuevoEstado: EstadoPedido, usuarioId: ?int): Pedido
+    + verificarPago(pagoId: int, aprobar: bool, observacion: ?string, usuarioId: ?int): Pago
+    + obtenerKardexReciente(limite: int = 80): MovimientoInventario[]
+    + obtenerAuditoriaReciente(limite: int = 100): RegistroAuditoria[]
+  }
+}
+
+package "App\\Controladores" #EFF6FF {
+  abstract class ControladorBase {
+    # config: ConfiguracionTienda
+    # validarCsrf(): void
+    # redirigir(url: string): never
+    # responderJson(datos: array, codigoHttp: int = 200): never
+    # flash(tipo: string, mensaje: string): void
+    + consumirFlashes(): array
+    # intentarAccion(accion: callable, errorSalida: ?string): mixed
+  }
+
+  class TiendaController {
+    - tienda: TiendaFacade
+    + portada(): array
+    + catalogo(): array
+    + detalleProducto(): array
+    + seguimientoPedido(): array
+  }
+
+  class CarritoController {
+    - tienda: TiendaFacade
+    + manejar(): array
+  }
+
+  class AuthController {
+    - auth: AutenticacionService
+    + login(): array
+    + logout(): never
+  }
+
+  class AdminController {
+    - admin: AdminFacade
+    - auth: AutenticacionService
+    + proteger(): void
+    + dashboard(): array
+    + productos(): array
+    + almacen(): array
+    + stock(): array
+    + registrar(): array
+    + ofertas(): array
+    + combos(): array
+    + banners(): array
+    + pedidos(): array
+    + escaner(): array
+    + auditoria(): array
+  }
+}
+
+RepositorioInterface <|.. RepositorioBase
+RepositorioBase <|-- ConfiguracionRepository
+RepositorioBase <|-- CategoriaRepository
+RepositorioBase <|-- MarcaRepository
+RepositorioBase <|-- BannerRepository
+RepositorioBase <|-- ProductoRepository
+RepositorioBase <|-- PromocionRepository
+RepositorioBase <|-- CarritoRepository
+RepositorioBase <|-- MetodoPagoRepository
+RepositorioBase <|-- PedidoRepository
+RepositorioBase <|-- PagoRepository
+RepositorioBase <|-- UsuarioRepository
+RepositorioBase <|-- MovimientoInventarioRepository
+RepositorioBase <|-- AuditoriaRepository
+
+ControladorBase <|-- TiendaController
+ControladorBase <|-- CarritoController
+ControladorBase <|-- AuthController
+ControladorBase <|-- AdminController
+
+TiendaController --> TiendaFacade
+CarritoController --> TiendaFacade
+AuthController --> AutenticacionService
+AdminController --> AdminFacade
+AdminController --> AutenticacionService
+
+TiendaFacade --> ProductoRepository
+TiendaFacade --> CategoriaRepository
+TiendaFacade --> MarcaRepository
+TiendaFacade --> BannerRepository
+TiendaFacade --> PromocionRepository
+TiendaFacade --> CarritoRepository
+TiendaFacade --> MetodoPagoRepository
+TiendaFacade --> PedidoRepository
+TiendaFacade --> PagoRepository
+
+AdminFacade --> ProductoRepository
+AdminFacade --> CategoriaRepository
+AdminFacade --> MarcaRepository
+AdminFacade --> BannerRepository
+AdminFacade --> PedidoRepository
+AdminFacade --> PagoRepository
+AdminFacade --> MovimientoInventarioRepository
+AdminFacade --> AuditoriaRepository
+AdminFacade --> GestorArchivos
+
+AutenticacionService --> UsuarioRepository
+
+@enduml

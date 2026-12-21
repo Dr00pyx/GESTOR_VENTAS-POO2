@@ -1,0 +1,311 @@
+@startuml
+title Diagrama de Clases UML - Dominio: Entidades, Enums y Traits
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+
+package "App\\Traits" #F1F5F9 {
+  class SanitizableTrait <<trait>> {
+    # limpiarTexto(valor: ?string, maxLongitud: int = 255): string
+    # limpiarOpcional(valor: ?string, maxLongitud: int = 255): ?string
+    + {static} escaparHtml(texto: ?string): string
+  }
+
+  class AuditableTrait <<trait>> {
+    # construirResumenAuditoria(accion: string, datos: array = []): string
+  }
+}
+
+package "App\\Enums" #FEF9C3 {
+  enum EstadoPedido <<enum>> {
+    Pendiente = 'pendiente'
+    Pagado = 'pagado'
+    Ensamblando = 'ensamblando'
+    Enviado = 'enviado'
+    Entregado = 'entregado'
+    Cancelado = 'cancelado'
+    --
+    + etiqueta(): string
+    + claseBadge(): string
+    + transicionesPermitidas(): array
+    + puedeTransicionarA(destino: EstadoPedido): bool
+  }
+
+  enum EstadoPago <<enum>> {
+    Pendiente = 'pendiente'
+    Verificado = 'verificado'
+    Rechazado = 'rechazado'
+    --
+    + etiqueta(): string
+    + claseBadge(): string
+  }
+
+  enum TipoEntrega <<enum>> {
+    RecojoTienda = 'recojo_tienda'
+    EnvioDomicilio = 'envio_domicilio'
+    --
+    + etiqueta(): string
+  }
+
+  enum TipoMovimientoStock <<enum>> {
+    EntradaCompra = 'entrada_compra'
+    SalidaVenta = 'salida_venta'
+    AjusteManual = 'ajuste_manual'
+    DevolucionCancelacion = 'devolucion_cancelacion'
+    --
+    + etiqueta(): string
+    + claseBadge(): string
+  }
+
+  enum RolUsuario <<enum>> {
+    Administrador = 1
+    Vendedor = 2
+    Cliente = 3
+    --
+    + esStaff(): bool
+    + etiqueta(): string
+  }
+}
+
+package "App\\Dominio\\Entidades" #ECFDF5 {
+  abstract class EntidadBase {
+    # id: ?int
+    + __construct(id: ?int = null)
+    + getId(): ?int
+    + asignarId(id: int): void
+    + esNuevoRegistro(): bool
+  }
+
+  class Categoria {
+    - nombre: string
+    - slug: ?string
+    - icono: string
+    - descripcion: ?string
+    - orden: int
+    - activo: bool
+    + {static} desdeArreglo(fila: array): Categoria
+    + getNombre(): string
+    + getSlug(): ?string
+    + getIcono(): string
+    + getDescripcion(): ?string
+    + getOrden(): int
+    + estaActivo(): bool
+  }
+
+  class Marca {
+    - nombre: string
+    - activo: bool
+    + {static} desdeArreglo(fila: array): Marca
+    + getNombre(): string
+    + estaActivo(): bool
+  }
+
+  class Banner {
+    - posicion: string
+    - etiqueta: ?string
+    - titulo: string
+    - subtitulo: ?string
+    - precioDestacado: ?float
+    - imagen: string
+    - enlace: string
+    - orden: int
+    - activo: bool
+    + {static} desdeArreglo(fila: array): Banner
+    + getPosicion(): string
+    + getEtiqueta(): ?string
+    + getTitulo(): string
+    + getSubtitulo(): ?string
+    + getPrecioDestacado(): ?float
+    + getImagen(): string
+    + getEnlace(): string
+    + getOrden(): int
+    + estaActivo(): bool
+  }
+
+  class Producto {
+    - categoriaId: int
+    - marcaId: int
+    - codigoBarras: ?string
+    - sku: string
+    - nombre: string
+    - modelo: ?string
+    - color: string
+    - ventiladores: ?string
+    - especificaciones: ?string
+    - precio: float
+    - precioOferta: ?float
+    - stock: int
+    - stockMinimo: int
+    - ventasTotales: int
+    - esNuevo: bool
+    - destacado: bool
+    - imagen: string
+    - activo: bool
+    - marcaNombre: ?string
+    - categoriaNombre: ?string
+    + {static} desdeArreglo(fila: array): Producto
+    + tieneOferta(): bool
+    + obtenerPrecioFinal(): float
+    + obtenerPorcentajeDescuento(): int
+    + descontarStock(cantidad: int): void
+    + devolverStock(cantidad: int): void
+    + ajustarStock(delta: int): int
+    + estaStockBajo(): bool
+    + aplicarDescuentoPorcentaje(porcentaje: int): float
+    + detenerOferta(): void
+    + actualizarImagen(ruta: string): void
+  }
+
+  class Usuario {
+    - usuario: string
+    - nombreCompleto: string
+    - correo: ?string
+    - telefono: ?string
+    - passwordHash: string
+    - rol: RolUsuario
+    - activo: bool
+    + {static} desdeArreglo(fila: array): Usuario
+    + verificarClave(clavePlana: string): bool
+    + necesitaRehash(): bool
+    + actualizarHash(nuevoHash: string): void
+    + esStaff(): bool
+    + getRol(): RolUsuario
+  }
+
+  class Promocion {
+    - titulo: string
+    - codigoCupon: ?string
+    - porcentajeDescuento: int
+    - montoMinimo: float
+    - fechaInicio: string
+    - fechaFin: string
+    - activo: bool
+    + {static} desdeArreglo(fila: array): Promocion
+    + validarAplicabilidad(subtotal: float): void
+    + getCodigoCupon(): ?string
+    + getPorcentajeDescuento(): int
+  }
+
+  class MetodoPago {
+    - codigo: string
+    - nombre: string
+    - instrucciones: ?string
+    - numeroCuenta: ?string
+    - activo: bool
+    + {static} desdeArreglo(fila: array): MetodoPago
+    + getCodigo(): string
+    + getNombre(): string
+    + getNumeroCuenta(): ?string
+  }
+
+  class Pedido {
+    - codigoPedido: string
+    - usuarioId: ?int
+    - clienteNombre: string
+    - clienteDocumento: ?string
+    - clienteTelefono: string
+    - clienteCorreo: ?string
+    - tipoEntrega: TipoEntrega
+    - direccionEnvio: ?string
+    - cuponCodigo: ?string
+    - subtotal: float
+    - descuento: float
+    - costoEnvio: float
+    - total: float
+    - estado: EstadoPedido
+    - notas: ?string
+    - creadoEn: ?string
+    - detalles: PedidoDetalle[]
+    - pago: ?Pago
+    + {static} desdeArreglo(fila: array): Pedido
+    + cambiarEstado(nuevoEstado: EstadoPedido): void
+    + asignarDetalles(detalles: array): void
+    + asignarPago(pago: ?Pago): void
+    + getDetalles(): PedidoDetalle[]
+    + getPago(): ?Pago
+  }
+
+  class PedidoDetalle {
+    - pedidoId: ?int
+    - productoId: int
+    - cantidad: int
+    - precioUnitario: float
+    - subtotal: float
+    - productoNombre: ?string
+    - productoSku: ?string
+    - productoImagen: ?string
+    + {static} desdeArreglo(fila: array): PedidoDetalle
+    + asignarPedidoId(pedidoId: int): void
+  }
+
+  class Pago {
+    - pedidoId: int
+    - metodoPagoId: int
+    - monto: float
+    - codigoOperacion: ?string
+    - estadoPago: EstadoPago
+    - observacion: ?string
+    - fechaPago: ?string
+    - verificadoEn: ?string
+    - metodoNombre: ?string
+    + {static} desdeArreglo(fila: array): Pago
+    + verificar(observacion: ?string = null): void
+    + rechazar(observacion: ?string = null): void
+  }
+
+  class MovimientoInventario {
+    - productoId: int
+    - usuarioId: ?int
+    - tipo: TipoMovimientoStock
+    - cantidad: int
+    - stockAnterior: int
+    - stockNuevo: int
+    - referencia: ?string
+    - observacion: ?string
+    - fecha: ?string
+    + {static} desdeArreglo(fila: array): MovimientoInventario
+  }
+
+  class RegistroAuditoria {
+    - usuarioId: ?int
+    - entidad: string
+    - entidadId: ?int
+    - accion: string
+    - detalle: ?string
+    - ipOrigen: ?string
+    - fecha: ?string
+    + {static} desdeArreglo(fila: array): RegistroAuditoria
+  }
+}
+
+EntidadBase <|-- Categoria
+EntidadBase <|-- Marca
+EntidadBase <|-- Banner
+EntidadBase <|-- Producto
+EntidadBase <|-- Usuario
+EntidadBase <|-- Promocion
+EntidadBase <|-- MetodoPago
+EntidadBase <|-- Pedido
+EntidadBase <|-- PedidoDetalle
+EntidadBase <|-- Pago
+EntidadBase <|-- MovimientoInventario
+EntidadBase <|-- RegistroAuditoria
+
+Producto "0..*" --> "1" Categoria : categoriaId
+Producto "0..*" --> "1" Marca : marcaId
+Pedido "1" *-- "1..*" PedidoDetalle : detalles
+Pedido "1" o-- "0..1" Pago : pago
+PedidoDetalle "0..*" --> "1" Producto : productoId
+Pago "0..*" --> "1" MetodoPago : metodoPagoId
+MovimientoInventario "0..*" --> "1" Producto : productoId
+MovimientoInventario "0..*" --> "0..1" Usuario : usuarioId
+RegistroAuditoria "0..*" --> "0..1" Usuario : usuarioId
+
+Pedido --> EstadoPedido
+Pedido --> TipoEntrega
+Pago --> EstadoPago
+Usuario --> RolUsuario
+MovimientoInventario --> TipoMovimientoStock
+
+@enduml

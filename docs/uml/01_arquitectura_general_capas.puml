@@ -1,0 +1,114 @@
+@startuml
+title Arquitectura General POO2 y Patrones de Diseño - CyberCore Hardware
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "1. Puntos de Entrada (Vistas PHP)" #F8FAFC {
+  class "index.php / productos.php / producto.php" as VistasPublicas <<Entrypoint>>
+  class "carrito.php / seguimiento.php" as VistasCompra <<Entrypoint>>
+  class "admin/*.php (login, pedidos, stock, auditoria...)" as VistasAdmin <<Entrypoint>>
+}
+
+package "2. Capa Controladores (MVC + Template Method)" #EFF6FF {
+  abstract class ControladorBase
+  class TiendaController
+  class CarritoController
+  class AuthController
+  class AdminController
+}
+
+package "3. Capa Facade & Servicios" #ECFDF5 {
+  class TiendaFacade <<Facade>>
+  class AdminFacade <<Facade>>
+  class AutenticacionService <<Service>>
+  class GestorArchivos <<Service>>
+}
+
+package "4. Patrones de Comportamiento y Creación" #FFF7ED {
+  class InvocadorComandos <<Command Invoker>>
+  interface ComandoInterface <<Command>>
+  interface ComandoReversibleInterface <<Command + Memento>>
+  class GestorEventos <<Observer Subject>>
+  interface ObservadorInterface <<Observer>>
+  class ContextoCalculadoraDescuento <<Strategy Context>>
+  class FabricaEstrategiaEnvio <<Factory Method>>
+  class FabricaEstrategiaPago <<Factory Method>>
+  class PedidoBuilder <<Builder>>
+  class FiltroCatalogoBuilder <<Builder>>
+}
+
+package "5. Capa Repositorios (PDO)" #F5F3FF {
+  abstract class RepositorioBase <<Repository>>
+  class ProductoRepository
+  class PedidoRepository
+  class PagoRepository
+  class AuditoriaRepository
+  class MovimientoInventarioRepository
+}
+
+package "6. Núcleo, Dominio y Excepciones" #FEF2F2 {
+  class ConexionBD <<Singleton>>
+  class ConfiguracionTienda <<Singleton>>
+  class ContenedorServicios <<DI Container>>
+  class ManejadorExcepciones <<Global Handler>>
+  abstract class EntidadBase <<Domain>>
+  abstract class AppException <<Exception>>
+}
+
+VistasPublicas ..> ContenedorServicios
+VistasCompra ..> ContenedorServicios
+VistasAdmin ..> ContenedorServicios
+ContenedorServicios ..> TiendaController : instancia
+ContenedorServicios ..> CarritoController : instancia
+ContenedorServicios ..> AuthController : instancia
+ContenedorServicios ..> AdminController : instancia
+
+ControladorBase <|-- TiendaController
+ControladorBase <|-- CarritoController
+ControladorBase <|-- AuthController
+ControladorBase <|-- AdminController
+
+TiendaController --> TiendaFacade
+CarritoController --> TiendaFacade
+AuthController --> AutenticacionService
+AdminController --> AdminFacade
+AdminController --> AutenticacionService
+
+TiendaFacade --> InvocadorComandos
+TiendaFacade --> ContextoCalculadoraDescuento
+TiendaFacade --> FabricaEstrategiaEnvio
+TiendaFacade --> FiltroCatalogoBuilder
+AdminFacade --> InvocadorComandos
+AdminFacade --> GestorArchivos
+
+InvocadorComandos o-- ComandoInterface
+ComandoInterface <|-- ComandoReversibleInterface
+ComandoInterface ..> PedidoBuilder : usa
+ComandoInterface ..> FabricaEstrategiaPago : usa
+ComandoInterface ..> GestorEventos : notifica
+GestorEventos o-- ObservadorInterface
+
+ObservadorInterface ..> AuditoriaRepository : persiste
+ObservadorInterface ..> MovimientoInventarioRepository : persiste
+
+TiendaFacade --> ProductoRepository
+TiendaFacade --> PedidoRepository
+AdminFacade --> ProductoRepository
+AdminFacade --> PedidoRepository
+AdminFacade --> PagoRepository
+
+RepositorioBase <|-- ProductoRepository
+RepositorioBase <|-- PedidoRepository
+RepositorioBase <|-- PagoRepository
+RepositorioBase <|-- AuditoriaRepository
+RepositorioBase <|-- MovimientoInventarioRepository
+
+RepositorioBase --> ConexionBD
+RepositorioBase ..> EntidadBase : hidrata
+ControladorBase ..> AppException : captura
+ManejadorExcepciones ..> AppException : formatea HTTP/JSON
+
+@enduml

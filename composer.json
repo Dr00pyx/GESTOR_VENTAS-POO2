@@ -1,0 +1,17 @@
+{
+    "name": "cybercore/tienda-pc-poo2",
+    "description": "Gestor de tienda de componentes de PC en PHP 8+ con POO2, Patrones de Diseño y Manejo de Excepciones",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-json": "*",
+        "ext-fileinfo": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}

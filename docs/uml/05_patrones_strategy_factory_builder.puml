@@ -1,0 +1,141 @@
+@startuml
+title Diagrama de Clases UML - Patrones Strategy, Factory Method y Builder
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+
+package "App\\Patrones\\Strategy\\Descuento" #EFF6FF {
+  interface EstrategiaDescuentoInterface {
+    + calcularDescuento(subtotal: float, totalUnidades: int, cupon: ?Promocion = null): float
+    + obtenerDescripcion(): string
+    + obtenerNombreEstrategia(): string
+  }
+
+  class SinDescuentoStrategy
+  class CuponPorcentajeStrategy {
+    - ultimoPorcentaje: int
+    - ultimoCodigo: string
+  }
+  class DescuentoPorVolumenStrategy {
+    - minimoUnidades: int
+    - porcentaje: int
+  }
+
+  class ContextoCalculadoraDescuento <<Context>> {
+    - estrategia: EstrategiaDescuentoInterface
+    + {static} seleccionarAutomatica(cupon: ?Promocion, totalUnidades: int, minUnidadesVolumen: int = 5, porcentajeVolumen: int = 5): ContextoCalculadoraDescuento
+    + establecerEstrategia(estrategia: EstrategiaDescuentoInterface): void
+    + obtenerEstrategia(): EstrategiaDescuentoInterface
+    + calcular(subtotal: float, totalUnidades: int, cupon: ?Promocion = null): float
+  }
+}
+
+package "App\\Patrones\\Strategy\\Envio" #ECFDF5 {
+  interface EstrategiaEnvioInterface {
+    + validarDatos(direccion: ?string): void
+    + calcularCosto(subtotalConDescuento: float): float
+    + obtenerDetalle(subtotalConDescuento: float): string
+    + obtenerNombreEstrategia(): string
+  }
+
+  class RecojoEnTiendaStrategy
+  class EnvioDomicilioStrategy {
+    - tarifaPlana: float
+    - gratisDesde: float
+  }
+
+  class FabricaEstrategiaEnvio <<Factory Method>> {
+    - tarifaPlana: float
+    - gratisDesde: float
+    + crear(tipo: TipoEntrega): EstrategiaEnvioInterface
+  }
+}
+
+package "App\\Patrones\\Strategy\\Pago" #FFF7ED {
+  interface EstrategiaPagoInterface {
+    + procesar(pedido: Pedido, metodo: MetodoPago, codigoOperacion: ?string): Pago
+    + obtenerNombreEstrategia(): string
+  }
+
+  class PagoYapePlinStrategy
+  class PagoTransferenciaStrategy
+  class PagoTarjetaStrategy
+  class PagoContraEntregaStrategy
+
+  class FabricaEstrategiaPago <<Factory Method>> {
+    + crear(metodo: MetodoPago): EstrategiaPagoInterface
+  }
+}
+
+package "App\\Patrones\\Builder" #F5F3FF {
+  class PedidoBuilder <<Builder>> {
+    - usuarioId: ?int
+    - clienteNombre: string
+    - clienteDocumento: ?string
+    - clienteTelefono: string
+    - clienteCorreo: ?string
+    - tipoEntrega: TipoEntrega
+    - direccionEnvio: ?string
+    - cupon: ?Promocion
+    - notas: ?string
+    - items: array
+    - calculadoraDescuento: ?ContextoCalculadoraDescuento
+    - estrategiaEnvio: ?EstrategiaEnvioInterface
+    + {static} iniciar(): PedidoBuilder
+    + paraUsuario(usuarioId: ?int): PedidoBuilder
+    + conCliente(nombre: string, telefono: string, documento: ?string = null, correo: ?string = null): PedidoBuilder
+    + conEntrega(tipoEntrega: TipoEntrega, direccionEnvio: ?string): PedidoBuilder
+    + conCupon(cupon: ?Promocion): PedidoBuilder
+    + conNotas(notas: ?string): PedidoBuilder
+    + agregarProducto(producto: Producto, cantidad: int): PedidoBuilder
+    + conCalculadoraDescuento(calculadora: ContextoCalculadoraDescuento): PedidoBuilder
+    + conEstrategiaEnvio(estrategia: EstrategiaEnvioInterface): PedidoBuilder
+    + construir(): Pedido
+  }
+
+  class FiltroCatalogo <<Product>> {
+    + categoriaId: int
+    + marcaId: int
+    + filtro: string
+    + busqueda: string
+    + orden: string
+    + soloConStock: bool
+    + soloActivos: bool
+    + limite: ?int
+  }
+
+  class FiltroCatalogoBuilder <<Builder>> {
+    + {static} crear(): FiltroCatalogoBuilder
+    + deCategoria(categoriaId: int): FiltroCatalogoBuilder
+    + deMarca(marcaId: int): FiltroCatalogoBuilder
+    + conFiltroEspecial(filtro: string): FiltroCatalogoBuilder
+    + conBusqueda(busqueda: string): FiltroCatalogoBuilder
+    + ordenadoPor(orden: string): FiltroCatalogoBuilder
+    + incluirSinStock(incluir: bool = true): FiltroCatalogoBuilder
+    + incluirInactivos(incluir: bool = true): FiltroCatalogoBuilder
+    + conLimite(limite: ?int): FiltroCatalogoBuilder
+    + construir(): FiltroCatalogo
+  }
+}
+
+EstrategiaDescuentoInterface <|.. SinDescuentoStrategy
+EstrategiaDescuentoInterface <|.. CuponPorcentajeStrategy
+EstrategiaDescuentoInterface <|.. DescuentoPorVolumenStrategy
+ContextoCalculadoraDescuento o-- EstrategiaDescuentoInterface
+
+EstrategiaEnvioInterface <|.. RecojoEnTiendaStrategy
+EstrategiaEnvioInterface <|.. EnvioDomicilioStrategy
+FabricaEstrategiaEnvio ..> EstrategiaEnvioInterface : crea
+
+EstrategiaPagoInterface <|.. PagoYapePlinStrategy
+EstrategiaPagoInterface <|.. PagoTransferenciaStrategy
+EstrategiaPagoInterface <|.. PagoTarjetaStrategy
+EstrategiaPagoInterface <|.. PagoContraEntregaStrategy
+FabricaEstrategiaPago ..> EstrategiaPagoInterface : crea
+
+PedidoBuilder --> ContextoCalculadoraDescuento : usa
+PedidoBuilder --> EstrategiaEnvioInterface : usa
+FiltroCatalogoBuilder ..> FiltroCatalogo : construye
+
+@enduml

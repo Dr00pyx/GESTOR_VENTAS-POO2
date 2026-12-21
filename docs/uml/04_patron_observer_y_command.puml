@@ -1,0 +1,179 @@
+@startuml
+title Diagrama de Clases UML - Patrones Observer y Command (+ Memento)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+
+package "App\\Patrones\\Observer" #ECFDF5 {
+  interface EventoDominioInterface {
+    + obtenerNombre(): string
+    + obtenerEntidad(): string
+    + obtenerEntidadId(): ?int
+    + obtenerDatos(): array
+    + obtenerUsuarioId(): ?int
+    + obtenerFecha(): DateTimeImmutable
+    + obtenerResumen(): string
+  }
+
+  abstract class EventoBase {
+    - fecha: DateTimeImmutable
+    # entidad: string
+    # entidadId: ?int
+    # datos: array
+    # usuarioId: ?int
+    + obtenerEntidad(): string
+    + obtenerEntidadId(): ?int
+    + obtenerDatos(): array
+    + obtenerUsuarioId(): ?int
+    + obtenerFecha(): DateTimeImmutable
+  }
+
+  interface ObservadorInterface {
+    + eventosSuscritos(): array
+    + actualizar(evento: EventoDominioInterface): void
+  }
+
+  interface SujetoInterface {
+    + adjuntar(observador: ObservadorInterface): void
+    + desadjuntar(observador: ObservadorInterface): void
+    + notificar(evento: EventoDominioInterface): void
+  }
+
+  class GestorEventos <<Subject>> {
+    - observadores: ObservadorInterface[]
+    + adjuntar(observador: ObservadorInterface): void
+    + desadjuntar(observador: ObservadorInterface): void
+    + notificar(evento: EventoDominioInterface): void
+    + obtenerObservadoresActivos(): string[]
+  }
+
+  package "Eventos" {
+    class PedidoCreadoEvento
+    class EstadoPedidoCambiadoEvento
+    class StockActualizadoEvento
+    class StockBajoEvento
+    class ProductoCreadoEvento
+    class OfertaModificadaEvento
+    class UsuarioAutenticadoEvento
+  }
+
+  package "Observadores" {
+    class AuditoriaObserver {
+      - auditoriaRepo: AuditoriaRepository
+      + eventosSuscritos(): array
+      + actualizar(evento: EventoDominioInterface): void
+    }
+    class KardexInventarioObserver {
+      - movimientoRepo: MovimientoInventarioRepository
+      + eventosSuscritos(): array
+      + actualizar(evento: EventoDominioInterface): void
+    }
+    class AlertaStockBajoObserver {
+      - rutaArchivoAlerta: string
+      + eventosSuscritos(): array
+      + actualizar(evento: EventoDominioInterface): void
+    }
+    class LogArchivoObserver {
+      - rutaLog: string
+      + eventosSuscritos(): array
+      + actualizar(evento: EventoDominioInterface): void
+    }
+  }
+}
+
+package "App\\Patrones\\Command" #FFF7ED {
+  interface ComandoInterface {
+    + ejecutar(): mixed
+    + obtenerNombre(): string
+    + obtenerDescripcion(): string
+  }
+
+  interface ComandoReversibleInterface {
+    + deshacer(): mixed
+    + exportarMemento(): array
+  }
+
+  abstract class ComandoAbstracto {
+    + obtenerNombre(): string
+    # validarAntesDeEjecutar(): void
+    # {abstract} procesar(): mixed
+    + {final} ejecutar(): mixed
+  }
+
+  class InvocadorComandos <<Invoker>> {
+    - rehidratador: ?callable
+    + definirRehidratador(rehidratador: callable): void
+    + ejecutar(comando: ComandoInterface): mixed
+    + puedeDeshacer(): bool
+    + descripcionUltimoDeshacer(): ?string
+    + deshacerUltimo(): mixed
+    + obtenerHistorial(): array
+  }
+
+  package "Comandos" {
+    class AgregarAlCarritoCommand
+    class ActualizarCarritoCommand
+    class VaciarCarritoCommand
+    class AplicarCuponCommand
+    class ProcesarPedidoCommand
+    class AjustarStockCommand <<Reversible>> {
+      + deshacer(): int
+      + exportarMemento(): array
+    }
+    class RegistrarProductoCommand
+    class ActualizarImagenProductoCommand
+    class ActivarOfertaCommand
+    class DetenerOfertaCommand
+    class CrearBannerCommand
+    class EliminarBannerCommand
+    class CambiarEstadoPedidoCommand
+    class VerificarPagoCommand
+  }
+}
+
+EventoDominioInterface <|.. EventoBase
+EventoBase <|-- PedidoCreadoEvento
+EventoBase <|-- EstadoPedidoCambiadoEvento
+EventoBase <|-- StockActualizadoEvento
+EventoBase <|-- StockBajoEvento
+EventoBase <|-- ProductoCreadoEvento
+EventoBase <|-- OfertaModificadaEvento
+EventoBase <|-- UsuarioAutenticadoEvento
+
+SujetoInterface <|.. GestorEventos
+GestorEventos o-- ObservadorInterface
+GestorEventos ..> EventoDominioInterface : notifica
+
+ObservadorInterface <|.. AuditoriaObserver
+ObservadorInterface <|.. KardexInventarioObserver
+ObservadorInterface <|.. AlertaStockBajoObserver
+ObservadorInterface <|.. LogArchivoObserver
+
+ComandoInterface <|-- ComandoReversibleInterface
+ComandoInterface <|.. ComandoAbstracto
+ComandoAbstracto <|-- AgregarAlCarritoCommand
+ComandoAbstracto <|-- ActualizarCarritoCommand
+ComandoAbstracto <|-- VaciarCarritoCommand
+ComandoAbstracto <|-- AplicarCuponCommand
+ComandoAbstracto <|-- ProcesarPedidoCommand
+ComandoAbstracto <|-- AjustarStockCommand
+ComandoReversibleInterface <|.. AjustarStockCommand
+ComandoAbstracto <|-- RegistrarProductoCommand
+ComandoAbstracto <|-- ActualizarImagenProductoCommand
+ComandoAbstracto <|-- ActivarOfertaCommand
+ComandoAbstracto <|-- DetenerOfertaCommand
+ComandoAbstracto <|-- CrearBannerCommand
+ComandoAbstracto <|-- EliminarBannerCommand
+ComandoAbstracto <|-- CambiarEstadoPedidoCommand
+ComandoAbstracto <|-- VerificarPagoCommand
+
+InvocadorComandos o-- ComandoInterface : ejecuta y registra
+ProcesarPedidoCommand ..> GestorEventos : emite PedidoCreado / StockActualizado
+AjustarStockCommand ..> GestorEventos : emite StockActualizado / StockBajo
+CambiarEstadoPedidoCommand ..> GestorEventos : emite EstadoPedidoCambiado
+RegistrarProductoCommand ..> GestorEventos : emite ProductoCreado
+ActivarOfertaCommand ..> GestorEventos : emite OfertaModificada
+DetenerOfertaCommand ..> GestorEventos : emite OfertaModificada
+
+@enduml

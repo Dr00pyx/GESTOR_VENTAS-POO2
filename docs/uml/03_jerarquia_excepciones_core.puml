@@ -1,0 +1,163 @@
+@startuml
+title Diagrama de Clases UML - Jerarquía de Excepciones y Núcleo (Core)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+
+package "PHP SPL" #F8FAFC {
+  class RuntimeException
+}
+
+package "App\\Excepciones" #FEF2F2 {
+  abstract class AppException {
+    # codigoHttp: int
+    # codigoError: string
+    # contexto: array
+    + __construct(mensaje: string, codigoHttp: int = 500, codigoError: string = 'ERROR_APLICACION', contexto: array = [], anterior: ?Throwable = null)
+    + getCodigoHttp(): int
+    + getCodigoError(): string
+    + getContexto(): array
+    + aArreglo(incluirDetalle: bool = false): array
+  }
+
+  class BaseDeDatosException {
+    + __construct(mensaje: string, contexto: array = [], anterior: ?Throwable = null)
+  }
+
+  class ValidacionException {
+    - errores: array
+    + __construct(mensaje: string, errores: array = [], anterior: ?Throwable = null)
+    + getErrores(): array
+  }
+
+  class AutenticacionException {
+    + __construct(mensaje: string, contexto: array = [], anterior: ?Throwable = null)
+  }
+
+  class AutorizacionException {
+    + __construct(mensaje: string, contexto: array = [], anterior: ?Throwable = null)
+  }
+
+  class EntidadNoEncontradaException {
+    + __construct(entidad: string, identificador: int|string, anterior: ?Throwable = null)
+  }
+
+  class StockInsuficienteException {
+    - productoId: int
+    - productoNombre: string
+    - solicitado: int
+    - disponible: int
+    + __construct(productoId: int, productoNombre: string, solicitado: int, disponible: int, anterior: ?Throwable = null)
+    + getProductoId(): int
+    + getProductoNombre(): string
+    + getSolicitado(): int
+    + getDisponible(): int
+  }
+
+  class CuponInvalidoException
+  class ArchivoInvalidoException
+  class PagoException
+  class EstadoInvalidoException
+}
+
+package "App & App\\Core" #EFF6FF {
+  class Autoloader {
+    - {static} registrado: bool
+    + {static} registrar(directorioBase: string): void
+  }
+
+  class EnvLoader {
+    - {static} variables: array
+    - {static} cargado: bool
+    + {static} cargar(rutaArchivo: string): void
+    + {static} obtener(clave: string, default: string = ''): string
+    + {static} obtenerInt(clave: string, default: int = 0): int
+    + {static} obtenerFloat(clave: string, default: float = 0.0): float
+    + {static} obtenerBool(clave: string, default: bool = false): bool
+  }
+
+  class ConexionBD <<Singleton>> {
+    - {static} instancia: ?ConexionBD
+    - pdo: PDO
+    - __construct()
+    - __clone()
+    + __wakeup(): never
+    + {static} obtenerInstancia(): ConexionBD
+    + obtenerConexion(): PDO
+    + iniciarTransaccion(): void
+    + confirmarTransaccion(): void
+    + revertirTransaccion(): void
+    + enTransaccion(): bool
+    + ejecutarEnTransaccion(operacion: callable): mixed
+  }
+
+  class ConfiguracionTienda <<Singleton>> {
+    - {static} instancia: ?ConfiguracionTienda
+    - valores: array
+    - __construct()
+    - __clone()
+    + __wakeup(): never
+    + {static} obtenerInstancia(): ConfiguracionTienda
+    + obtener(clave: string, default: string = ''): string
+    + obtenerFloat(clave: string, default: float = 0.0): float
+    + obtenerInt(clave: string, default: int = 0): int
+    + recargar(): void
+  }
+
+  class CsrfGuard {
+    - CLAVE_SESION: string = '_csrf_token'
+    + {static} token(): string
+    + {static} campoOculto(): string
+    + {static} validar(tokenRecibido: ?string): void
+  }
+
+  class ManejadorExcepciones {
+    - {static} debug: bool
+    - {static} rutaLog: string
+    + {static} registrar(debug: bool, rutaLog: string): void
+    + {static} manejarErrorPhp(severidad: int, mensaje: string, archivo: string, linea: int): bool
+    + {static} manejarExcepcion(e: Throwable): never
+    + {static} registrarEnLog(e: Throwable): void
+  }
+
+  class ContenedorServicios <<DI Container>> {
+    - raizProyecto: string
+    - eventos: ?GestorEventos
+    - invocador: ?InvocadorComandos
+    - tiendaFacade: ?TiendaFacade
+    - adminFacade: ?AdminFacade
+    - authService: ?AutenticacionService
+    + conexion(): ConexionBD
+    + config(): ConfiguracionTienda
+    + eventos(): GestorEventos
+    + invocador(): InvocadorComandos
+    + tiendaFacade(): TiendaFacade
+    + adminFacade(): AdminFacade
+    + tiendaController(): TiendaController
+    + carritoController(): CarritoController
+    + authController(): AuthController
+    + adminController(): AdminController
+  }
+}
+
+RuntimeException <|-- AppException
+AppException <|-- BaseDeDatosException
+AppException <|-- ValidacionException
+AppException <|-- AutenticacionException
+AppException <|-- AutorizacionException
+AppException <|-- EntidadNoEncontradaException
+AppException <|-- StockInsuficienteException
+AppException <|-- CuponInvalidoException
+AppException <|-- ArchivoInvalidoException
+AppException <|-- PagoException
+AppException <|-- EstadoInvalidoException
+
+ConexionBD ..> EnvLoader : lee credenciales
+ConexionBD ..> BaseDeDatosException : lanza
+CsrfGuard ..> AutorizacionException : lanza
+ManejadorExcepciones ..> AppException : maneja
+ContenedorServicios --> ConexionBD
+ContenedorServicios --> ConfiguracionTienda
+
+@enduml
