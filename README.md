@@ -19,5 +19,3 @@ PHP 8.1+, MySQL/MariaDB, PDO (sin ORM), Apache, Bootstrap 5.3.3 y Bootstrap Icon
 ## Pruebas
 Desde `Cyber-Core/`: `php tests/ejecutar_pruebas.php` (19 de 19 aprobadas con PHP 8.2.12).
 
-## Link Funcional:
-cyber-core.infinityfree.io
